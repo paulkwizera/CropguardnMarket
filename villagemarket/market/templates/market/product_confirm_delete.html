@@ -1,0 +1,17 @@
+{% extends "market/base.html" %}
+
+{% block title %}Siba {{ product.name }} · CropGuard Market{% endblock %}
+
+{% block content %}
+<div class="box">
+  <h1>Siba {{ product.name }}?</h1>
+  <p>Urahamya ko ushaka gusiba <strong>{{ product.name }}</strong> ku isoko?</p>
+
+  {# Deleting changes data, so it is a POST form, never a plain link #}
+  <form method="post">
+    {% csrf_token %}
+    <button class="btn red" type="submit">Yego, siba</button>
+    <a class="btn light" href="{% url 'market:my_products' %}">Oya, subira inyuma</a>
+  </form>
+</div>
+{% endblock %}

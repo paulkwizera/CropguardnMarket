@@ -1,0 +1,50 @@
+{% extends "market/base.html" %}
+
+{% block title %}Ibicuruzwa byanjye · CropGuard Market{% endblock %}
+
+{% block content %}
+<style>
+  table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 14px; overflow: hidden; box-shadow: 0 2px 10px rgba(0,0,0,.07); }
+  th, td { text-align: left; padding: .7rem; border-bottom: 1px solid #eef0ea; }
+  th { background: #eef3e8; }
+  .actions a { margin-right: .7rem; }
+</style>
+
+<h1>Muraho, {{ seller.name }}!</h1>
+{# ONE-TO-ONE: request.user (the login) and seller (the farmer) are one person #}
+<p class="muted">Winjiye nka <strong>{{ user.username }}</strong> · {{ seller.village }} · {{ seller.phone }}</p>
+
+<a class="btn" href="{% url 'market:add_product' %}">+ Ongeraho igicuruzwa</a>
+
+<h2>Ibicuruzwa byanjye ({{ products|length }})</h2>
+
+{% if products %}
+  <table>
+    <tr>
+      <th>Izina</th>
+      <th>Igiciro</th>
+      <th>Ingano</th>
+      <th>Ibyiciro</th>
+      <th>Kiraboneka</th>
+      <th></th>
+    </tr>
+    {% for product in products %}
+      <tr>
+        <td>{{ product.name }}</td>
+        <td>{{ product.price }} RWF / {{ product.get_unit_display }}</td>
+        <td>{{ product.quantity }}</td>
+        {# join puts the category names together with commas #}
+        <td>{{ product.categories.all|join:", " }}</td>
+        <td>{% if product.is_available %}Yego{% else %}Oya{% endif %}</td>
+        <td class="actions">
+          {# product.pk is the number that goes into the address, e.g. /market/4/hindura/ #}
+          <a href="{% url 'market:edit_product' product.pk %}">Hindura</a>
+          <a href="{% url 'market:delete_product' product.pk %}">Siba</a>
+        </td>
+      </tr>
+    {% endfor %}
+  </table>
+{% else %}
+  <p class="muted">Nta gicuruzwa urashyiraho. Kanda "Ongeraho igicuruzwa" utangire.</p>
+{% endif %}
+{% endblock %}

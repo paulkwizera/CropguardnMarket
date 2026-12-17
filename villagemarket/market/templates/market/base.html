@@ -1,0 +1,64 @@
+{# base.html: the frame every page shares (header, menu, messages, style).  #}
+{# Other templates start with {% extends "market/base.html" %} and only     #}
+{# fill in the {% block %} parts. These hash comments never show on the page. #}
+<!DOCTYPE html>
+<html lang="rw">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}CropGuard Market{% endblock %}</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 0; background: #f6f7f2; color: #1d2a1a; }
+    header { background: #2f6b1f; color: #fff; padding: 1rem; }
+    header a { color: #fff; text-decoration: none; }
+    .top { max-width: 1000px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; justify-content: space-between; }
+    .logo { font-size: 1.3rem; font-weight: 700; }
+    nav { display: flex; gap: 1rem; align-items: center; }
+    nav button { background: none; border: 0; color: #fff; font: inherit; cursor: pointer; padding: 0; }
+    main { max-width: 1000px; margin: 0 auto; padding: 1rem; }
+    .message { background: #e3f1d8; border-left: 4px solid #2f6b1f; padding: .7rem 1rem; border-radius: 8px; margin-bottom: 1rem; }
+    .message.error { background: #fbe3e1; border-color: #b3261e; }
+    .box { background: #fff; border-radius: 14px; padding: 1.2rem; box-shadow: 0 2px 10px rgba(0,0,0,.07); max-width: 520px; margin: 0 auto; }
+    label { display: block; font-weight: 600; margin-top: .9rem; }
+    input, select, textarea { width: 100%; box-sizing: border-box; padding: .55rem; border: 1px solid #c9d2c0; border-radius: 8px; font: inherit; margin-top: .25rem; }
+    input[type=checkbox] { width: auto; }
+    .help { color: #667060; font-size: .85rem; }
+    .errorlist { color: #b3261e; margin: .25rem 0; padding-left: 1.2rem; }
+    .btn { display: inline-block; background: #2f6b1f; color: #fff; border: 0; text-decoration: none; font: inherit; font-weight: 600; padding: .6rem 1rem; border-radius: 10px; cursor: pointer; margin-top: 1rem; }
+    .btn.light { background: #dfe8d6; color: #1d2a1a; }
+    .btn.red { background: #b3261e; }
+    .muted { color: #667060; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="top">
+      <a class="logo" href="{% url 'market:products' %}">🌽 CropGuard Market</a>
+      <nav>
+        <a href="{% url 'market:products' %}">Isoko</a>
+        {# user.is_authenticated is True when someone is logged in #}
+        {% if user.is_authenticated %}
+          <a href="{% url 'market:my_products' %}">Ibicuruzwa byanjye</a>
+          {# Logging out must be a POST form (Django's rule, for safety) #}
+          <form method="post" action="{% url 'market:logout' %}">
+            {% csrf_token %}
+            <button type="submit">Sohoka</button>
+          </form>
+        {% else %}
+          <a href="{% url 'market:login' %}">Injira</a>
+          <a href="{% url 'market:register' %}">Iyandikishe</a>
+        {% endif %}
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    {# Messages come from messages.success(...) etc. in views.py #}
+    {% for message in messages %}
+      <p class="message {{ message.tags }}">{{ message }}</p>
+    {% endfor %}
+
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

@@ -1,0 +1,33 @@
+{% extends "market/base.html" %}
+
+{% block title %}Injira · CropGuard Market{% endblock %}
+
+{% block content %}
+<div class="box">
+  <h1>Injira</h1>
+
+  {# Django's LoginView gives us "form". Its own error text is in English, #}
+  {# so we write our own Kinyarwanda message instead.                      #}
+  {% if form.errors %}
+    <p class="message error">Izina cyangwa ijambo ry'ibanga si byo. Ongera ugerageze.</p>
+  {% endif %}
+
+  <form method="post">
+    {% csrf_token %}
+
+    {# Here we place each field by hand, so we can write our own labels #}
+    <label for="{{ form.username.id_for_label }}">Izina ukoresha winjira</label>
+    {{ form.username }}
+
+    <label for="{{ form.password.id_for_label }}">Ijambo ry'ibanga</label>
+    {{ form.password }}
+
+    {# "next" brings you back to the page you wanted before you had to log in #}
+    <input type="hidden" name="next" value="{{ next }}">
+
+    <button class="btn" type="submit">Injira</button>
+  </form>
+
+  <p class="muted">Nta konti ufite? <a href="{% url 'market:register' %}">Iyandikishe</a></p>
+</div>
+{% endblock %}

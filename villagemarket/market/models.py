@@ -1,5 +1,6 @@
 from decimal import Decimal
 
+from django.contrib.auth.models import User
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 
@@ -7,9 +8,39 @@ from django.db import models
 DEFAULT_COMMISSION = Decimal("5.00")
 
 
-class Seller(models.Model):
-    """A farmer who sells through the market (e.g. Dad). You add them in the admin."""
+class Category(models.Model):
+    """A kind of crop, e.g. Imboga (vegetables) or Imbuto (fruits).
 
+    MANY-TO-MANY: one product can be in many categories,
+    and one category holds many products. See Product.categories below.
+    """
+
+    name = models.CharField(max_length=50, unique=True)
+
+    class Meta:
+        verbose_name_plural = "categories"
+        ordering = ["name"]
+
+    def __str__(self):
+        return self.name
+
+
+class Seller(models.Model):
+    """A farmer who sells through the market (e.g. Dad).
+
+    You can add them in the admin, or they sign up themselves on the site.
+    """
+
+    # ONE-TO-ONE: each seller has exactly one login account,
+    # and each login account belongs to at most one seller.
+    # null=True because sellers you added before this field existed have no account.
+    user = models.OneToOneField(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="seller",  # lets you write request.user.seller
+    )
     name = models.CharField(max_length=100)
     phone = models.CharField(max_length=20, help_text="MoMo number, e.g. 078 123 4567")
     village = models.CharField(max_length=100, default="Kavumu")
@@ -24,15 +55,19 @@ class Product(models.Model):
     """Something a seller has for sale right now, e.g. 10 sacks of beans."""
 
     class Unit(models.TextChoices):
-        KG = "kg", "kg"
-        SACK = "sack", "sack"
-        BUNCH = "bunch", "bunch"  # bananas
-        TRAY = "tray", "tray"  # eggs
-        LITRE = "litre", "litre"  # milk
-        PIECE = "piece", "piece"
+        # The first value is saved in the database; the second is what people see.
+        KG = "kg", "ikilo"
+        SACK = "sack", "umufuka"
+        BUNCH = "bunch", "igitoki"  # bananas
+        TRAY = "tray", "ikarito"  # eggs
+        LITRE = "litre", "litiro"  # milk
+        PIECE = "piece", "igice"
 
     seller = models.ForeignKey(Seller, on_delete=models.CASCADE, related_name="products")
     name = models.CharField(max_length=80, help_text="e.g. Beans, Irish potatoes, Bananas")
+    # MANY-TO-MANY: Django makes a hidden join table (market_product_categories)
+    # with two columns: product_id and category_id.
+    categories = models.ManyToManyField(Category, blank=True, related_name="products")
     description = models.TextField(blank=True)
     photo = models.ImageField(upload_to="products/", blank=True)
     unit = models.CharField(max_length=10, choices=Unit.choices, default=Unit.KG)

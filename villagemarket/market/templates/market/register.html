@@ -1,0 +1,27 @@
+{% extends "market/base.html" %}
+
+{% block title %}Iyandikishe · CropGuard Market{% endblock %}
+
+{% block content %}
+<div class="box">
+  <h1>Iyandikishe nk'umuhinzi</h1>
+  <p class="muted">Fungura konti kugira ngo ushyire ku isoko ibihingwa byawe.</p>
+
+  {# method="post" sends the form to the same address; views.register handles it #}
+  <form method="post">
+    {# csrf_token is a hidden security code. Every POST form in Django needs it. #}
+    {% csrf_token %}
+
+    {# Loop over every field so we don't repeat the same HTML six times #}
+    {% for field in form %}
+      <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+      {{ field }}
+      {{ field.errors }}
+    {% endfor %}
+
+    <button class="btn" type="submit">Iyandikishe</button>
+  </form>
+
+  <p class="muted">Usanzwe ufite konti? <a href="{% url 'market:login' %}">Injira</a></p>
+</div>
+{% endblock %}

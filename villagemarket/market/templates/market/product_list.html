@@ -1,49 +1,64 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>CropGuard Market</title>
-  <style>
-    body { font-family: system-ui, sans-serif; margin: 0; background: #f6f7f2; color: #1d2a1a; }
-    header { background: #2f6b1f; color: #fff; padding: 1.2rem 1rem; text-align: center; }
-    header h1 { margin: 0 0 .3rem; }
-    header p { margin: 0; opacity: .85; }
-    main { max-width: 1000px; margin: 0 auto; padding: 1rem; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
-    .card { background: #fff; border-radius: 14px; overflow: hidden; box-shadow: 0 2px 10px rgba(0,0,0,.07); display: flex; flex-direction: column; }
-    .card img, .no-photo { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; background: #dfe8d6; display: grid; place-items: center; font-size: 3rem; }
-    .body { padding: .9rem; display: flex; flex-direction: column; gap: .3rem; flex: 1; }
-    .body h2 { margin: 0; font-size: 1.15rem; }
-    .price { font-size: 1.2rem; font-weight: 700; color: #2f6b1f; }
-    .muted { color: #667060; font-size: .9rem; margin: 0; }
-    .btn { margin-top: auto; text-align: center; background: #25d366; color: #fff; text-decoration: none; font-weight: 600; padding: .65rem; border-radius: 10px; }
-    .empty { grid-column: 1 / -1; text-align: center; color: #667060; padding: 3rem 1rem; }
-  </style>
-</head>
-<body>
-  <header>
-    <h1>🌽 CropGuard Market</h1>
-    <p>Fresh produce straight from farmers in Kavumu</p>
-  </header>
-  <main>
-    {% for product in products %}
-      <article class="card">
-        {% if product.photo %}
-          <img src="{{ product.photo.url }}" alt="{{ product.name }}" loading="lazy">
-        {% else %}
-          <div class="no-photo">🧺</div>
-        {% endif %}
-        <div class="body">
-          <h2>{{ product.name }}</h2>
-          <span class="price">{{ product.price }} RWF <small>/ {{ product.unit }}</small></span>
-          <p class="muted">{{ product.quantity }} {{ product.unit }} available · from {{ product.seller.name }}, {{ product.seller.village }}</p>
-          {% if product.description %}<p class="muted">{{ product.description }}</p>{% endif %}
-          <a class="btn" href="{{ product.whatsapp_url }}" target="_blank" rel="noopener">Order on WhatsApp</a>
+{% extends "market/base.html" %}
+
+{% block title %}Isoko · CropGuard Market{% endblock %}
+
+{% block content %}
+<style>
+  .filters { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1rem; }
+  .chip { background: #fff; border: 1px solid #c9d2c0; color: #1d2a1a; text-decoration: none; padding: .35rem .8rem; border-radius: 999px; }
+  .chip.on { background: #2f6b1f; border-color: #2f6b1f; color: #fff; }
+  .grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+  .card { background: #fff; border-radius: 14px; overflow: hidden; box-shadow: 0 2px 10px rgba(0,0,0,.07); display: flex; flex-direction: column; }
+  .card img, .no-photo { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; background: #dfe8d6; display: grid; place-items: center; font-size: 3rem; }
+  .body { padding: .9rem; display: flex; flex-direction: column; gap: .3rem; flex: 1; }
+  .body h2 { margin: 0; font-size: 1.15rem; }
+  .price { font-size: 1.2rem; font-weight: 700; color: #2f6b1f; }
+  .tag { background: #eef3e8; color: #2f6b1f; font-size: .8rem; padding: .1rem .5rem; border-radius: 6px; }
+  .whatsapp { margin-top: auto; text-align: center; background: #25d366; color: #fff; text-decoration: none; font-weight: 600; padding: .65rem; border-radius: 10px; }
+</style>
+
+<h1>Ibihingwa bishya biva ku bahinzi</h1>
+
+{# MANY-TO-MANY: a link for each category; clicking one filters the list #}
+<div class="filters">
+  <a class="chip {% if not chosen %}on{% endif %}" href="{% url 'market:products' %}">Byose</a>
+  {% for category in categories %}
+    {# stringformat:"s" turns the id into text so it can be compared with chosen #}
+    <a class="chip {% if chosen == category.id|stringformat:'s' %}on{% endif %}"
+       href="?category={{ category.id }}">{{ category.name }}</a>
+  {% endfor %}
+</div>
+
+<div class="grid">
+  {% for product in products %}
+    <article class="card">
+      {% if product.photo %}
+        <img src="{{ product.photo.url }}" alt="{{ product.name }}" loading="lazy">
+      {% else %}
+        <div class="no-photo">🧺</div>
+      {% endif %}
+      <div class="body">
+        <h2>{{ product.name }}</h2>
+        {# get_unit_display shows "ikilo" instead of the stored "kg" #}
+        <span class="price">{{ product.price }} RWF <small>/ {{ product.get_unit_display }}</small></span>
+        <p class="muted">
+          Bihari: {{ product.quantity }} {{ product.get_unit_display }}<br>
+          {# ONE-TO-MANY: product.seller is the one farmer who owns this crop #}
+          Umuhinzi: {{ product.seller.name }}, {{ product.seller.village }}
+        </p>
+        {# MANY-TO-MANY: .all gives every category of this one product #}
+        <div>
+          {% for category in product.categories.all %}
+            <span class="tag">{{ category.name }}</span>
+          {% endfor %}
         </div>
-      </article>
-    {% empty %}
-      <p class="empty">Nothing for sale right now. Check back soon!</p>
-    {% endfor %}
-  </main>
-</body>
-</html>
+        {% if product.description %}<p class="muted">{{ product.description }}</p>{% endif %}
+        <a class="whatsapp" href="{{ product.whatsapp_url }}" target="_blank" rel="noopener">Gura kuri WhatsApp</a>
+      </div>
+    </article>
+  {% empty %}
+    {# {% empty %} shows when the list has nothing in it #}
+    <p class="muted">Nta gicuruzwa gihari ubu. Garuka vuba!</p>
+  {% endfor %}
+</div>
+{% endblock %}

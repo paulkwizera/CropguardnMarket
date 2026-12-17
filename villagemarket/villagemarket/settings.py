@@ -136,3 +136,8 @@ MEDIA_ROOT = BASE_DIR / 'media'
 # Your WhatsApp number in international format, no + or spaces (e.g. 250781234567).
 # Buyers' "Order on WhatsApp" buttons message this number.
 MARKET_WHATSAPP = '250700000000'
+
+# Login pages for sellers (see market/urls.py).
+LOGIN_URL = 'market:login'                 # where @login_required sends people
+LOGIN_REDIRECT_URL = 'market:my_products'  # where to go after logging in
+LOGOUT_REDIRECT_URL = 'market:products'    # where to go after logging out

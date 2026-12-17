@@ -1,6 +1,11 @@
 from django.contrib import admin
 
-from .models import Order, Product, Seller
+from .models import Category, Order, Product, Seller
+
+
+@admin.register(Category)
+class CategoryAdmin(admin.ModelAdmin):
+    list_display = ("name",)
 
 
 class ProductInline(admin.TabularInline):
@@ -11,7 +16,7 @@ class ProductInline(admin.TabularInline):
 
 @admin.register(Seller)
 class SellerAdmin(admin.ModelAdmin):
-    list_display = ("name", "phone", "village")
+    list_display = ("name", "phone", "village", "user")
     search_fields = ("name", "phone")
     inlines = [ProductInline]
 
@@ -19,7 +24,8 @@ class SellerAdmin(admin.ModelAdmin):
 @admin.register(Product)
 class ProductAdmin(admin.ModelAdmin):
     list_display = ("name", "seller", "price", "unit", "quantity", "is_available")
-    list_filter = ("is_available", "unit", "seller")
+    list_filter = ("is_available", "unit", "seller", "categories")
+    filter_horizontal = ("categories",)  # a two-box picker for many-to-many
     list_editable = ("price", "quantity", "is_available")
     search_fields = ("name", "seller__name")
 

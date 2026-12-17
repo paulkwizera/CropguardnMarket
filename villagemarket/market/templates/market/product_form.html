@@ -1,0 +1,30 @@
+{% extends "market/base.html" %}
+
+{# One template for both "add" and "edit": the view sends a different title #}
+{% block title %}{{ title }} · CropGuard Market{% endblock %}
+
+{% block content %}
+<style>
+  /* The category tick boxes: one per line, box beside the word */
+  #id_categories label { font-weight: normal; display: flex; gap: .5rem; align-items: center; margin-top: .3rem; }
+</style>
+
+<div class="box">
+  <h1>{{ title }}</h1>
+
+  {# enctype="multipart/form-data" is needed, or the photo is not sent #}
+  <form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+
+    {% for field in form %}
+      <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+      {{ field }}
+      {% if field.help_text %}<div class="help">{{ field.help_text }}</div>{% endif %}
+      {{ field.errors }}
+    {% endfor %}
+
+    <button class="btn" type="submit">Bika</button>
+    <a class="btn light" href="{% url 'market:my_products' %}">Reka</a>
+  </form>
+</div>
+{% endblock %}
