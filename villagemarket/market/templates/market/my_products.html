@@ -1,12 +1,13 @@
 {% extends "market/base.html" %}
 
-{% block title %}Ibicuruzwa byanjye · CropGuard Market{% endblock %}
+{% block title %}Ibicuruzwa byanjye · CropGuard n Market{% endblock %}
 
 {% block content %}
 <style>
   table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 14px; overflow: hidden; box-shadow: 0 2px 10px rgba(0,0,0,.07); }
   th, td { text-align: left; padding: .7rem; border-bottom: 1px solid #eef0ea; }
   th { background: #eef3e8; }
+  .thumb { width: 64px; height: 48px; object-fit: cover; border-radius: 8px; background: #dfe8d6; display: grid; place-items: center; font-size: 1.5rem; }
   .actions a { margin-right: .7rem; }
 </style>
 
@@ -21,6 +22,7 @@
 {% if products %}
   <table>
     <tr>
+      <th>Ifoto</th>
       <th>Izina</th>
       <th>Igiciro</th>
       <th>Ingano</th>
@@ -30,6 +32,13 @@
     </tr>
     {% for product in products %}
       <tr>
+        <td>
+          {% if product.photo %}
+            <img class="thumb" src="{{ product.photo.url }}" alt="{{ product.name }}" loading="lazy">
+          {% else %}
+            <div class="thumb">🧺</div>
+          {% endif %}
+        </td>
         <td>{{ product.name }}</td>
         <td>{{ product.price }} RWF / {{ product.get_unit_display }}</td>
         <td>{{ product.quantity }}</td>

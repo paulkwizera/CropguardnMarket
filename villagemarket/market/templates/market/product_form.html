@@ -1,12 +1,15 @@
 {% extends "market/base.html" %}
 
 {# One template for both "add" and "edit": the view sends a different title #}
-{% block title %}{{ title }} · CropGuard Market{% endblock %}
+{% block title %}{{ title }} · CropGuard n Market{% endblock %}
 
 {% block content %}
 <style>
   /* The category tick boxes: one per line, box beside the word */
   #id_categories label { font-weight: normal; display: flex; gap: .5rem; align-items: center; margin-top: .3rem; }
+  .photo-preview { display: block; width: 100%; max-height: 260px; object-fit: contain; background: #eef3e8; border-radius: 10px; margin-top: .4rem; }
+  .photo-preview[hidden] { display: none; }
+  .photo-clear { font-weight: normal; display: flex; gap: .5rem; align-items: center; margin-top: .4rem; }
 </style>
 
 <div class="box">
@@ -27,4 +30,26 @@
     <a class="btn light" href="{% url 'market:my_products' %}">Reka</a>
   </form>
 </div>
+
+<script>
+  // Show the picture as soon as the farmer chooses it, before it is sent.
+  const photoInput = document.getElementById("{{ form.photo.id_for_label }}");
+  const preview = document.getElementById("photo-preview");
+  const clearBox = document.getElementById("photo-clear_id");
+  const savedPhoto = preview.getAttribute("src");
+
+  function showPhoto() {
+    const file = photoInput.files[0];
+    if (preview.src.startsWith("blob:")) URL.revokeObjectURL(preview.src);
+    if (file && clearBox) clearBox.checked = false;  // a new photo replaces the old one
+    const src = file ? URL.createObjectURL(file) : savedPhoto;
+    if (src) preview.src = src; else preview.removeAttribute("src");
+    preview.hidden = !src || Boolean(clearBox && clearBox.checked);
+  }
+  photoInput.addEventListener("change", showPhoto);
+  if (clearBox) clearBox.addEventListener("change", function () {
+    if (clearBox.checked) photoInput.value = "";
+    showPhoto();
+  });
+</script>
 {% endblock %}

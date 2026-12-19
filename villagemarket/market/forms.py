@@ -8,8 +8,19 @@ A form does three jobs:
 
 from django import forms
 from django.contrib.auth.models import User
+from django.core.files.uploadedfile import UploadedFile
 
 from .models import Product
+from .photos import shrink_photo
+
+MAX_PHOTO_MB = 10
+NOT_A_PHOTO = "Iyi dosiye si ifoto, cyangwa yarangiritse. Hitamo indi."
+
+
+class PhotoInput(forms.ClearableFileInput):
+    """The photo box, drawn with our own template so it can show the picture."""
+
+    template_name = "market/photo_input.html"
 
 
 class RegisterForm(forms.Form):
@@ -68,9 +79,28 @@ class ProductForm(forms.ModelForm):
         help_texts = {
             "name": "Urugero: Ibishyimbo, Ibirayi, Ibitoki",
             "categories": "Ushobora guhitamo byinshi.",
+            "photo": "Si itegeko, ariko ifoto ifasha abaguzi kubona ibyo ugurisha.",
         }
         widgets = {
             # Tick boxes are easier than a multi-select list for many-to-many.
             "categories": forms.CheckboxSelectMultiple,
             "description": forms.Textarea(attrs={"rows": 3}),
+            # accept= makes a phone offer its camera and gallery.
+            "photo": PhotoInput(attrs={"accept": "image/*"}),
         }
+        error_messages = {
+            "photo": {"invalid_image": NOT_A_PHOTO, "empty": NOT_A_PHOTO},
+        }
+
+    def clean_photo(self):
+        photo = self.cleaned_data["photo"]
+        # Only a NEW photo needs work. When editing without choosing one,
+        # this is the photo saved before (or False if they ticked "Kuraho ifoto").
+        if not isinstance(photo, UploadedFile):
+            return photo
+        if photo.size > MAX_PHOTO_MB * 1024 * 1024:
+            raise forms.ValidationError(f"Ifoto iraremereye cyane. Ntigomba kurenza MB {MAX_PHOTO_MB}.")
+        try:
+            return shrink_photo(photo)
+        except OSError:  # the file starts like a photo but is damaged
+            raise forms.ValidationError(NOT_A_PHOTO)

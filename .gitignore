@@ -1,0 +1,5 @@
+# Photos farmers upload: they stay on the server, not on GitHub
+villagemarket/media/
+
+venv/
+__pycache__/

@@ -1,7 +1,13 @@
+import tempfile
 from decimal import Decimal
+from io import BytesIO
+from unittest.mock import patch
 
-from django.test import TestCase
+from django.contrib.auth.models import User
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import TestCase, override_settings
 from django.urls import reverse
+from PIL import Image
 
 from .models import Order, Product, Seller
 
@@ -103,3 +109,101 @@ class SellerPagesTests(TestCase):
         self.assertContains(self.client.get(reverse("market:edit_product", args=[crop.pk])), "Hindura Ibirayi")
         self.assertContains(self.client.get(reverse("market:delete_product", args=[crop.pk])), "Yego, siba")
         self.assertContains(self.client.get(reverse("market:products")), "Gura kuri WhatsApp")
+
+
+def make_photo(size=(2400, 1600), name="inyanya.jpg", fmt="JPEG", mode="RGB", **save_options):
+    """A picture made in memory, so the tests need no real files."""
+    data = BytesIO()
+    Image.new(mode, size, "red").save(data, fmt, **save_options)
+    return SimpleUploadedFile(name, data.getvalue())
+
+
+class ProductPhotoTests(TestCase):
+    """The farmer adds a picture of what they sell."""
+
+    def setUp(self):
+        # Save test photos in a temporary folder, never in the real media folder.
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        settings_override = override_settings(MEDIA_ROOT=folder.name)
+        settings_override.enable()
+        self.addCleanup(settings_override.disable)
+
+        user = User.objects.create(username="mugabo")
+        self.seller = Seller.objects.create(user=user, name="Mugabo", phone="0782222222")
+        self.client.force_login(user)
+
+    def send(self, url=None, **extra):
+        data = {"name": "Inyanya", "unit": "kg", "price": 800, "quantity": 20, "is_available": "on"}
+        return self.client.post(url or reverse("market:add_product"), {**data, **extra})
+
+    def saved_image(self):
+        with Image.open(Product.objects.get().photo.path) as image:
+            image.load()
+            return image
+
+    def test_photo_is_saved_and_shown_to_buyer_and_farmer(self):
+        self.assertRedirects(self.send(photo=make_photo()), reverse("market:my_products"))
+        url = Product.objects.get().photo.url
+        self.assertContains(self.client.get(reverse("market:products")), url)
+        self.assertContains(self.client.get(reverse("market:my_products")), url)
+
+    def test_big_photo_is_made_smaller(self):
+        self.send(photo=make_photo(size=(2400, 1600)))
+        self.assertEqual(self.saved_image().size, (1200, 800))
+
+    def test_small_photo_is_not_made_bigger(self):
+        self.send(photo=make_photo(size=(300, 200)))
+        self.assertEqual(self.saved_image().size, (300, 200))
+
+    def test_sideways_phone_photo_is_turned_and_hidden_details_removed(self):
+        exif = Image.Exif()
+        exif[0x0112] = 6  # 6 means "turn me a quarter to stand upright"
+        self.send(photo=make_photo(size=(600, 400), exif=exif))
+        image = self.saved_image()
+        self.assertEqual(image.size, (400, 600))
+        self.assertEqual(len(image.getexif()), 0)  # phones can hide the GPS place in here
+
+    def test_see_through_png_becomes_jpeg(self):
+        self.send(photo=make_photo(name="inyanya.png", fmt="PNG", mode="RGBA"))
+        self.assertEqual(self.saved_image().format, "JPEG")
+        self.assertTrue(Product.objects.get().photo.name.endswith(".jpg"))
+
+    def test_file_that_is_not_a_photo_is_refused(self):
+        response = self.send(photo=SimpleUploadedFile("inyanya.jpg", b"not a photo"))
+        self.assertContains(response, "Iyi dosiye si ifoto")
+        self.assertFalse(Product.objects.exists())
+
+    def test_half_sent_photo_is_refused(self):
+        whole = make_photo().read()
+        response = self.send(photo=SimpleUploadedFile("inyanya.jpg", whole[: len(whole) // 2]))
+        self.assertContains(response, "Iyi dosiye si ifoto")
+        self.assertFalse(Product.objects.exists())
+
+    def test_too_heavy_photo_is_refused(self):
+        with patch("market.forms.MAX_PHOTO_MB", 0):
+            response = self.send(photo=make_photo())
+        self.assertContains(response, "Ifoto iraremereye cyane")
+        self.assertFalse(Product.objects.exists())
+
+    def test_photo_is_optional(self):
+        self.assertRedirects(self.send(), reverse("market:my_products"))
+        self.assertContains(self.client.get(reverse("market:my_products")), "🧺")
+
+    def test_edit_shows_keeps_and_removes_the_photo(self):
+        self.send(photo=make_photo())
+        product = Product.objects.get()
+        old_name = product.photo.name
+        edit = reverse("market:edit_product", args=[product.pk])
+        self.assertContains(self.client.get(edit), f'src="{product.photo.url}"')
+
+        self.send(edit, price=900)  # no new photo: the old one stays
+        product.refresh_from_db()
+        self.assertEqual((product.price, product.photo.name), (900, old_name))
+
+        self.send(edit, **{"photo-clear": "on"})
+        product.refresh_from_db()
+        self.assertFalse(product.photo)
+
+    def test_site_name(self):
+        self.assertContains(self.client.get(reverse("market:products")), "CropGuard n Market")

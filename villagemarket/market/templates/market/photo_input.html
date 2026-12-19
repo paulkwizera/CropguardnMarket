@@ -1,0 +1,10 @@
+{# The photo box in the crop form. PhotoInput in forms.py uses this template. #}
+<img class="photo-preview" id="photo-preview" alt="Ifoto wahisemo"
+     {% if widget.is_initial %}src="{{ widget.value.url }}"{% else %}hidden{% endif %}>
+<input type="file" name="{{ widget.name }}"{% include "django/forms/widgets/attrs.html" %}>
+{% if widget.is_initial and not widget.required %}
+  <label class="photo-clear">
+    <input type="checkbox" name="{{ widget.checkbox_name }}" id="{{ widget.checkbox_id }}">
+    Kuraho ifoto
+  </label>
+{% endif %}
