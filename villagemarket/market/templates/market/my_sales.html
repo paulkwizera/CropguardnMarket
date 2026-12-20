@@ -1,0 +1,52 @@
+{% extends "market/base.html" %}
+
+{% block title %}Ibyo nagurishije · CropGuard n Market{% endblock %}
+
+{% block content %}
+<style>
+  .totals { display: flex; flex-wrap: wrap; gap: 1rem; margin: 1rem 0; }
+  .total { background: #fff; border-radius: 14px; padding: 1rem 1.2rem; box-shadow: 0 2px 10px rgba(0,0,0,.07); flex: 1; min-width: 200px; }
+  .total strong { display: block; font-size: 1.5rem; }
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 14px; overflow: hidden; box-shadow: 0 2px 10px rgba(0,0,0,.07); }
+  th, td { text-align: left; padding: .7rem; border-bottom: 1px solid #eef0ea; }
+  th { background: #eef3e8; }
+</style>
+
+<h1>Ibyo nagurishije</h1>
+<p class="muted">Amafaranga yawe ni igiciro cyose ukuyemo komisiyo y'isoko.</p>
+
+{# paid_to_me and waiting are added up in views.py (my_sales) #}
+<div class="totals">
+  <div class="total">Amafaranga wahawe <strong>{{ paid_to_me }} RWF</strong></div>
+  <div class="total">Amafaranga utegereje <strong>{{ waiting }} RWF</strong></div>
+</div>
+
+{% if orders %}
+  <div class="table-wrap">
+    <table>
+      <tr>
+        <th>Itariki</th>
+        <th>Igicuruzwa</th>
+        <th>Ingano</th>
+        <th>Igiciro cyose</th>
+        <th>Uhabwa</th>
+        <th>Uko bihagaze</th>
+      </tr>
+      {% for order in orders %}
+        <tr>
+          <td>{{ order.created_at|date:"d/m/Y" }}</td>
+          <td>{{ order.product.name }}</td>
+          <td>{{ order.quantity }} {{ order.product.get_unit_display }}</td>
+          {# total and seller_payout are worked out in models.py (Order) #}
+          <td>{{ order.total }} RWF</td>
+          <td>{{ order.seller_payout }} RWF</td>
+          <td>{{ order.get_status_display }}</td>
+        </tr>
+      {% endfor %}
+    </table>
+  </div>
+{% else %}
+  <p class="muted">Nta kintu uragurisha. Abaguzi nibatumiza, bizagaragara hano.</p>
+{% endif %}
+{% endblock %}

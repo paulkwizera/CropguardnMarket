@@ -117,10 +117,41 @@ class Order(models.Model):
     def __str__(self):
         return f"{self.buyer_name}: {self.quantity} {self.product.unit} {self.product.name}"
 
+    # Statuses where the crops have left the farmer's stock.
+    # NEW is not here: the buyer might not pay. CANCELLED is not here: the sale didn't happen.
+    STOCK_TAKEN = [Status.PAID, Status.DELIVERED, Status.SELLER_PAID]
+
+    @property
+    def takes_stock(self):
+        return self.status in self.STOCK_TAKEN
+
     def save(self, *args, **kwargs):
         if self.unit_price is None:
             self.unit_price = self.product.price
+
+        # How the order looked BEFORE this change (None if it is brand new).
+        old = Order.objects.filter(pk=self.pk).first() if self.pk else None
+
         super().save(*args, **kwargs)
+
+        # Keep the stock right in two steps:
+        # 1. Undo what the old version took (e.g. it was Paid, now it is Cancelled).
+        if old and old.takes_stock:
+            old.product.quantity += old.quantity
+            old.product.save(update_fields=["quantity"])
+        # 2. Take what this version needs (e.g. it was New, now it is Paid).
+        if self.takes_stock:
+            product = Product.objects.get(pk=self.product_id)  # fresh copy, step 1 may have changed it
+            product.quantity = max(0, product.quantity - self.quantity)  # never below zero
+            product.save(update_fields=["quantity"])
+
+    def delete(self, *args, **kwargs):
+        # Deleting a paid order gives the crops back to the farmer's stock.
+        if self.takes_stock:
+            product = Product.objects.get(pk=self.product_id)
+            product.quantity += self.quantity
+            product.save(update_fields=["quantity"])
+        return super().delete(*args, **kwargs)
 
     @property
     def total(self):

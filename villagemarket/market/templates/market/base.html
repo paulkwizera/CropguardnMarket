@@ -39,6 +39,7 @@
         {# user.is_authenticated is True when someone is logged in #}
         {% if user.is_authenticated %}
           <a href="{% url 'market:my_products' %}">Ibicuruzwa byanjye</a>
+          <a href="{% url 'market:my_sales' %}">Ibyo nagurishije</a>
           {# Logging out must be a POST form (Django's rule, for safety) #}
           <form method="post" action="{% url 'market:logout' %}">
             {% csrf_token %}

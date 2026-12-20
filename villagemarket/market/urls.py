@@ -14,6 +14,7 @@ urlpatterns = [
     path("sohoka/", auth_views.LogoutView.as_view(), name="logout"),
     # Seller only
     path("ibyanjye/", views.my_products, name="my_products"),
+    path("ibyagurishijwe/", views.my_sales, name="my_sales"),
     path("ongeraho/", views.add_product, name="add_product"),
     path("<int:pk>/hindura/", views.edit_product, name="edit_product"),
     path("<int:pk>/siba/", views.delete_product, name="delete_product"),

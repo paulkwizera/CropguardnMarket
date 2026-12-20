@@ -8,7 +8,7 @@ from django.contrib.auth.models import User
 from django.shortcuts import get_object_or_404, redirect, render
 
 from .forms import ProductForm, RegisterForm
-from .models import Category, Product, Seller
+from .models import Category, Order, Product, Seller
 
 
 # ---------------------------------------------------------------
@@ -82,6 +82,31 @@ def my_products(request):
     # ONE-TO-MANY backwards: seller.products comes from related_name="products".
     products = seller.products.all()
     return render(request, "market/my_products.html", {"seller": seller, "products": products})
+
+
+@login_required
+def my_sales(request):
+    """The seller's sales and money: 'Ibyo nagurishije'."""
+    seller = get_seller(request.user)
+    if seller is None:
+        messages.error(request, "Iyi konti ntabwo ari iy'umuhinzi.")
+        return redirect("market:products")
+
+    # Follow the links backwards: order -> product -> seller.
+    # select_related fetches each order's product in the same database trip.
+    orders = Order.objects.filter(product__seller=seller).select_related("product")
+
+    # Add up the farmer's money (seller_payout = total minus your commission).
+    paid_to_me = 0  # you already sent it to them
+    waiting = 0     # the buyer paid, but you have not sent it to them yet
+    for order in orders:
+        if order.status == Order.Status.SELLER_PAID:
+            paid_to_me += order.seller_payout
+        elif order.status in (Order.Status.PAID, Order.Status.DELIVERED):
+            waiting += order.seller_payout
+
+    context = {"seller": seller, "orders": orders, "paid_to_me": paid_to_me, "waiting": waiting}
+    return render(request, "market/my_sales.html", context)
 
 
 @login_required

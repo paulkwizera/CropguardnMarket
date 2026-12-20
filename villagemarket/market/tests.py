@@ -111,6 +111,92 @@ class SellerPagesTests(TestCase):
         self.assertContains(self.client.get(reverse("market:products")), "Gura kuri WhatsApp")
 
 
+class StockTests(TestCase):
+    """Crops leave the stock when an order is paid, and come back if it is cancelled."""
+
+    def setUp(self):
+        seller = Seller.objects.create(name="Dad", phone="0780000000")
+        self.beans = Product.objects.create(seller=seller, name="Beans", price=1200, quantity=100)
+
+    def order(self, quantity=10, status=Order.Status.NEW):
+        return Order.objects.create(
+            product=self.beans, buyer_name="Aline", buyer_phone="0781111111", quantity=quantity, status=status,
+        )
+
+    def stock(self):
+        self.beans.refresh_from_db()
+        return self.beans.quantity
+
+    def test_new_order_does_not_take_stock(self):
+        self.order()
+        self.assertEqual(self.stock(), 100)
+
+    def test_paid_takes_stock_and_cancel_gives_it_back(self):
+        order = self.order()
+        order.status = Order.Status.PAID
+        order.save()
+        self.assertEqual(self.stock(), 90)
+
+        order.status = Order.Status.DELIVERED  # still sold: no change
+        order.save()
+        self.assertEqual(self.stock(), 90)
+
+        order.status = Order.Status.CANCELLED
+        order.save()
+        self.assertEqual(self.stock(), 100)
+
+    def test_changing_quantity_of_paid_order(self):
+        order = self.order(status=Order.Status.PAID)
+        order.quantity = 25
+        order.save()
+        self.assertEqual(self.stock(), 75)
+
+    def test_deleting_paid_order_gives_stock_back(self):
+        self.order(status=Order.Status.PAID).delete()
+        self.assertEqual(self.stock(), 100)
+
+    def test_stock_never_below_zero_and_sold_out_leaves_market(self):
+        self.order(quantity=150, status=Order.Status.PAID)
+        self.assertEqual(self.stock(), 0)
+        self.assertNotContains(self.client.get(reverse("market:products")), "Beans")
+
+
+class MySalesTests(TestCase):
+    """A farmer sees their own sales and money, nobody else's."""
+
+    def setUp(self):
+        user = User.objects.create(username="mugabo")
+        me = Seller.objects.create(user=user, name="Mugabo", phone="0782222222")
+        other = Seller.objects.create(name="Dad", phone="0780000000")
+        self.tomatoes = Product.objects.create(seller=me, name="Inyanya", price=1000, quantity=100)
+        self.beans = Product.objects.create(seller=other, name="Beans", price=1200, quantity=100)
+        self.client.force_login(user)
+
+    def order(self, product, quantity, status):
+        Order.objects.create(product=product, buyer_name="Aline", buyer_phone="0781111111",
+                             quantity=quantity, status=status)
+
+    def test_totals(self):
+        self.order(self.tomatoes, 10, Order.Status.SELLER_PAID)  # 10,000 - 5% = 9,500 paid
+        self.order(self.tomatoes, 2, Order.Status.DELIVERED)     # 2,000 - 5% = 1,900 waiting
+        self.order(self.tomatoes, 5, Order.Status.CANCELLED)     # counts for nothing
+        response = self.client.get(reverse("market:my_sales"))
+        self.assertEqual(response.context["paid_to_me"], 9500)
+        self.assertEqual(response.context["waiting"], 1900)
+        self.assertContains(response, "Ibyo nagurishije")
+
+    def test_only_my_orders(self):
+        self.order(self.beans, 3, Order.Status.PAID)
+        response = self.client.get(reverse("market:my_sales"))
+        self.assertEqual(len(response.context["orders"]), 0)
+        self.assertNotContains(response, "Beans")
+
+    def test_needs_login(self):
+        self.client.logout()
+        response = self.client.get(reverse("market:my_sales"))
+        self.assertRedirects(response, reverse("market:login") + "?next=" + reverse("market:my_sales"))
+
+
 def make_photo(size=(2400, 1600), name="inyanya.jpg", fmt="JPEG", mode="RGB", **save_options):
     """A picture made in memory, so the tests need no real files."""
     data = BytesIO()
