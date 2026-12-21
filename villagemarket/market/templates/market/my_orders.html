@@ -1,0 +1,54 @@
+{% extends "market/base.html" %}
+
+{% block title %}Ibyo naguze · CropGuard n Market{% endblock %}
+
+{% block content %}
+<style>
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 14px; overflow: hidden; box-shadow: 0 2px 10px rgba(0,0,0,.07); }
+  th, td { text-align: left; padding: .7rem; border-bottom: 1px solid #eef0ea; }
+  th { background: #eef3e8; }
+</style>
+
+<h1>Ibyo naguze</h1>
+<p class="muted">Kanda "Nabibonye" umaze kubona ibyo waguze.</p>
+
+{% if orders %}
+  <div class="table-wrap">
+    <table>
+      <tr>
+        <th>Itariki</th>
+        <th>Igicuruzwa</th>
+        <th>Umuhinzi</th>
+        <th>Ingano</th>
+        <th>Igiciro</th>
+        <th>Kubizana</th>
+        <th>Yose hamwe</th>
+        <th>Uko bihagaze</th>
+      </tr>
+      {% for order in orders %}
+        <tr>
+          <td>{{ order.created_at|date:"d/m/Y" }}</td>
+          <td>{{ order.product.name }}</td>
+          <td>{{ order.product.seller.name }}</td>
+          <td>{{ order.quantity }} {{ order.product.get_unit_display }}</td>
+          <td>{{ order.total }} RWF</td>
+          <td>{% if not order.wants_delivery %}Nzabifata{% elif order.delivery_cost %}{{ order.delivery_cost }} RWF{% else %}Ntikirashyirwaho{% endif %}</td>
+          <td>{{ order.total_with_delivery }} RWF</td>
+          <td>
+            {{ order.buyer_status }}
+            {% if not order.buyer_confirmed_at %}
+              <form method="post" action="{% url 'market:confirm_received' order.pk %}">
+                {% csrf_token %}
+                <button class="btn" type="submit">Nabibonye</button>
+              </form>
+            {% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+    </table>
+  </div>
+{% else %}
+  <p class="muted">Nta kintu uragura. <a href="{% url 'market:products' %}">Reba isoko</a>.</p>
+{% endif %}
+{% endblock %}

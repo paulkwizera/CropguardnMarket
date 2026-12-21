@@ -10,7 +10,8 @@ from django import forms
 from django.contrib.auth.models import User
 from django.core.files.uploadedfile import UploadedFile
 
-from .models import Product
+from .models import Order, Product, Seller
+from .phones import whatsapp_number
 from .photos import shrink_photo
 
 MAX_PHOTO_MB = 10
@@ -23,19 +24,37 @@ class PhotoInput(forms.ClearableFileInput):
     template_name = "market/photo_input.html"
 
 
-class RegisterForm(forms.Form):
-    """Sign-up form for a new seller (umuhinzi).
+def clean_photo_upload(photo):
+    """Check a NEW photo and make it smaller. A photo saved before is returned as it is."""
+    # When editing without choosing a photo, this is the one saved before
+    # (or False if they ticked "Kuraho ifoto").
+    if not isinstance(photo, UploadedFile):
+        return photo
+    if photo.size > MAX_PHOTO_MB * 1024 * 1024:
+        raise forms.ValidationError(f"Ifoto iraremereye cyane. Ntigomba kurenza MB {MAX_PHOTO_MB}.")
+    try:
+        return shrink_photo(photo)
+    except OSError:  # the file starts like a photo but is damaged
+        raise forms.ValidationError(NOT_A_PHOTO)
 
-    This is a plain Form (not a ModelForm) because it fills TWO models:
-    the User (login account) and the Seller (the farmer's details).
+
+def check_phone(text):
+    """Refuse a number WhatsApp could not use."""
+    if whatsapp_number(text) is None:
+        raise forms.ValidationError("Andika nimero ya telefoni yo mu Rwanda, urugero 078 123 4567.")
+    return text
+
+
+class RegisterForm(forms.Form):
+    """Sign-up form for everyone. It makes a login account, NOT a seller.
+
+    To sell, they then fill in SellerApplicationForm and wait for the admin.
     """
 
     username = forms.CharField(label="Izina ukoresha winjira", max_length=30)
     password1 = forms.CharField(label="Ijambo ry'ibanga", widget=forms.PasswordInput)
     password2 = forms.CharField(label="Ongera wandike ijambo ry'ibanga", widget=forms.PasswordInput)
     name = forms.CharField(label="Amazina yawe", max_length=100)
-    phone = forms.CharField(label="Nimero ya telefoni (MoMo)", max_length=20)
-    village = forms.CharField(label="Umudugudu", max_length=100, initial="Kavumu")
 
     def clean_username(self):
         # Runs automatically for the "username" field when you call form.is_valid().
@@ -54,6 +73,105 @@ class RegisterForm(forms.Form):
         if p1 and p2 and p1 != p2:
             self.add_error("password2", "Amagambo y'ibanga ntabwo ahura.")
         return data
+
+
+class SellerApplicationForm(forms.ModelForm):
+    """A person asks to sell. The admin reads this before saying yes."""
+
+    class Meta:
+        model = Seller
+        fields = ["name", "phone", "village", "about", "proof_photo"]
+        labels = {
+            "name": "Amazina yawe",
+            "phone": "Nimero ya telefoni (MoMo)",
+            "village": "Umudugudu",
+            "about": "Uhinga iki, kandi uhinga he?",
+            "proof_photo": "Ifoto y'ibihingwa byawe",
+        }
+        help_texts = {
+            "phone": "Urugero: 078 123 4567",
+            "proof_photo": "Fata ifoto y'umurima wawe cyangwa umusaruro wawe.",
+        }
+        widgets = {
+            "about": forms.Textarea(attrs={"rows": 3}),
+            "proof_photo": forms.FileInput(attrs={"accept": "image/*"}),
+        }
+        error_messages = {
+            "proof_photo": {"invalid_image": NOT_A_PHOTO, "empty": NOT_A_PHOTO},
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # The admin may leave these empty, but a person asking to sell may not.
+        self.fields["about"].required = True
+        self.fields["proof_photo"].required = True
+
+    def clean_phone(self):
+        return check_phone(self.cleaned_data["phone"])
+
+    def clean_proof_photo(self):
+        return clean_photo_upload(self.cleaned_data["proof_photo"])
+
+
+class SellerRulesForm(forms.Form):
+    """After approval: accept the rules and say which number buyers can message."""
+
+    whatsapp = forms.CharField(label="Nimero yawe ya WhatsApp", max_length=20)
+    accept = forms.BooleanField(label="Nasomye amategeko kandi ndayemeye")
+
+    def clean_whatsapp(self):
+        return check_phone(self.cleaned_data["whatsapp"])
+
+
+class OrderForm(forms.ModelForm):
+    """A buyer orders one product. It needs the product, to check the stock."""
+
+    wants_delivery = forms.TypedChoiceField(
+        label="Uko bizakugeraho",
+        choices=[("no", "Nzaza kubifata"), ("yes", "Ndashaka ko bizanwa aho ndi")],
+        coerce=lambda answer: answer == "yes",  # "yes"/"no" -> True/False
+        widget=forms.RadioSelect,
+        help_text="Igiciro cyo kubizana mucyumvikanaho n'umuhinzi, bitewe n'intera n'uburemere.",
+    )
+
+    class Meta:
+        model = Order
+        fields = ["quantity", "buyer_name", "buyer_phone", "wants_delivery", "delivery_place"]
+        labels = {
+            "quantity": "Ingano ushaka",
+            "buyer_name": "Amazina yawe",
+            "buyer_phone": "Nimero ya telefoni yawe",
+            "delivery_place": "Aho bizagezwa (niba ushaka ko bizanwa)",
+        }
+        help_texts = {"buyer_phone": "Umuhinzi azayibona kugira ngo akuvugishe."}
+
+    def __init__(self, *args, product, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.product = product
+        self.fields["quantity"].widget.attrs.update(min=1, max=product.quantity)
+
+    def clean_buyer_phone(self):
+        return check_phone(self.cleaned_data["buyer_phone"])
+
+    def clean_quantity(self):
+        quantity = self.cleaned_data["quantity"]
+        if quantity > self.product.quantity:
+            raise forms.ValidationError(f"Hasigaye {self.product.quantity} gusa.")
+        return quantity
+
+    def clean(self):
+        data = super().clean()
+        if data.get("wants_delivery") and not data.get("delivery_place"):
+            self.add_error("delivery_place", "Andika aho bizagezwa.")
+        return data
+
+
+class DeliveryCostForm(forms.ModelForm):
+    """The seller writes the delivery cost they agreed with the buyer."""
+
+    class Meta:
+        model = Order
+        fields = ["delivery_cost"]
 
 
 class ProductForm(forms.ModelForm):
@@ -93,14 +211,4 @@ class ProductForm(forms.ModelForm):
         }
 
     def clean_photo(self):
-        photo = self.cleaned_data["photo"]
-        # Only a NEW photo needs work. When editing without choosing one,
-        # this is the photo saved before (or False if they ticked "Kuraho ifoto").
-        if not isinstance(photo, UploadedFile):
-            return photo
-        if photo.size > MAX_PHOTO_MB * 1024 * 1024:
-            raise forms.ValidationError(f"Ifoto iraremereye cyane. Ntigomba kurenza MB {MAX_PHOTO_MB}.")
-        try:
-            return shrink_photo(photo)
-        except OSError:  # the file starts like a photo but is damaged
-            raise forms.ValidationError(NOT_A_PHOTO)
+        return clean_photo_upload(self.cleaned_data["photo"])

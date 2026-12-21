@@ -13,7 +13,8 @@
 
 <h1>Muraho, {{ seller.name }}!</h1>
 {# ONE-TO-ONE: request.user (the login) and seller (the farmer) are one person #}
-<p class="muted">Winjiye nka <strong>{{ user.username }}</strong> · {{ seller.village }} · {{ seller.phone }}</p>
+<p class="muted">Winjiye nka <strong>{{ user.username }}</strong> · {{ seller.village }} · WhatsApp: {{ seller.whatsapp }}
+  (<a href="{% url 'market:rules' %}">hindura nimero</a>)</p>
 
 <a class="btn" href="{% url 'market:add_product' %}">+ Ongeraho igicuruzwa</a>
 

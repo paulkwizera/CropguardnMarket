@@ -1,0 +1,24 @@
+{% extends "market/base.html" %}
+
+{% block title %}Saba kugurisha · CropGuard n Market{% endblock %}
+
+{% block content %}
+<div class="box">
+  <h1>Saba kugurisha ku isoko</h1>
+  <p class="muted">Tubanza kureba niba ibicuruzwa byawe ari iby'ukuri, hanyuma tukakwemerera.</p>
+
+  {# enctype="multipart/form-data" is needed, or the photo is not sent #}
+  <form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+
+    {% for field in form %}
+      <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+      {{ field }}
+      {% if field.help_text %}<div class="help">{{ field.help_text }}</div>{% endif %}
+      {{ field.errors }}
+    {% endfor %}
+
+    <button class="btn" type="submit">Ohereza ubusabe</button>
+  </form>
+</div>
+{% endblock %}

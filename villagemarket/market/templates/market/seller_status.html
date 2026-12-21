@@ -1,0 +1,28 @@
+{% extends "market/base.html" %}
+
+{% block title %}Ubusabe bwawe · CropGuard n Market{% endblock %}
+
+{% block content %}
+<div class="box">
+  {% if seller.status == "pending" %}
+    <h1>Ubusabe bwawe burasuzumwa</h1>
+    <p>Twandikire kuri WhatsApp cyangwa uduhamagare, kugira ngo tubyemeze.</p>
+  {% elif seller.status == "rejected" %}
+    <h1>Ubusabe bwawe ntibwemewe</h1>
+  {% else %}
+    <h1>Konti yawe yo kugurisha yahagaritswe</h1>
+    <p>Ibicuruzwa byawe ntibigaragara ku isoko, ariko ntibyasibwe.</p>
+  {% endif %}
+
+  {% if seller.review_note %}
+    <p class="message error"><strong>Impamvu:</strong> {{ seller.review_note }}</p>
+  {% endif %}
+
+  <a class="btn" href="{{ whatsapp_url }}" target="_blank" rel="noopener">Twandikire kuri WhatsApp</a>
+  <a class="btn light" href="tel:{{ admin_phone }}">Hamagara {{ admin_phone }}</a>
+
+  {% if seller.status != "suspended" %}
+    <p><a href="{% url 'market:apply' %}">Hindura ubusabe bwawe</a></p>
+  {% endif %}
+</div>
+{% endblock %}

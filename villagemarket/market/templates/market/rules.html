@@ -1,0 +1,32 @@
+{% extends "market/base.html" %}
+
+{% block title %}Amategeko y'isoko · CropGuard n Market{% endblock %}
+
+{% block content %}
+<div class="box">
+  <h1>Amategeko y'isoko</h1>
+
+  {# The market rules. Change them here. #}
+  <ol>
+    <li>Gurisha ibicuruzwa byawe by'ukuri, kandi ukoreshe amafoto yabyo.</li>
+    <li>Andika igiciro n'ingano nyabyo.</li>
+    <li>Subiza abaguzi vuba kandi ububashye.</li>
+    <li>Emeza kuri uru rubuga ikintu cyose wagurishije.</li>
+    <li>Ishyura umusoro w'isoko wa 5% by'ibyo wagurishije mu kwezi, bitarenze ku itariki ya 5 y'ukwezi gukurikiyeho. Utawishyuye, konti ye ishobora guhagarikwa.</li>
+  </ol>
+
+  <form method="post">
+    {% csrf_token %}
+
+    <label for="{{ form.whatsapp.id_for_label }}">{{ form.whatsapp.label }}</label>
+    {{ form.whatsapp }}
+    <div class="help">Abaguzi bazakwandikira kuri iyi nimero.</div>
+    {{ form.whatsapp.errors }}
+
+    <label>{{ form.accept }} {{ form.accept.label }}</label>
+    {{ form.accept.errors }}
+
+    <button class="btn" type="submit">Bika</button>
+  </form>
+</div>
+{% endblock %}

@@ -28,6 +28,6 @@
     <button class="btn" type="submit">Injira</button>
   </form>
 
-  <p class="muted">Nta konti ufite? <a href="{% url 'market:register' %}">Iyandikishe</a></p>
+  <p class="muted">Nta konti ufite? <a href="{% url 'market:register' %}{% if next %}?next={{ next|urlencode }}{% endif %}">Iyandikishe</a></p>
 </div>
 {% endblock %}

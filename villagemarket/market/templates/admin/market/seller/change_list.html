@@ -1,0 +1,7 @@
+{% extends "admin/change_list.html" %}
+
+{# Adds a "Market tax" button above the list of sellers #}
+{% block object-tools-items %}
+  <li><a href="{% url 'admin:market_tax' %}">Market tax</a></li>
+  {{ block.super }}
+{% endblock %}

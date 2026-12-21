@@ -14,7 +14,8 @@
   .body h2 { margin: 0; font-size: 1.15rem; }
   .price { font-size: 1.2rem; font-weight: 700; color: #2f6b1f; }
   .tag { background: #eef3e8; color: #2f6b1f; font-size: .8rem; padding: .1rem .5rem; border-radius: 6px; }
-  .whatsapp { margin-top: auto; text-align: center; background: #25d366; color: #fff; text-decoration: none; font-weight: 600; padding: .65rem; border-radius: 10px; }
+  .buy { margin-top: auto; text-align: center; }
+  .ask { text-align: center; color: #2f6b1f; padding: .4rem; }
 </style>
 
 <h1>Ibihingwa bishya biva ku bahinzi</h1>
@@ -53,7 +54,8 @@
           {% endfor %}
         </div>
         {% if product.description %}<p class="muted">{{ product.description }}</p>{% endif %}
-        <a class="whatsapp" href="{{ product.whatsapp_url }}" target="_blank" rel="noopener">Gura kuri WhatsApp</a>
+        <a class="btn buy" href="{% url 'market:buy' product.pk %}">Gura</a>
+        <a class="ask" href="{{ product.whatsapp_url }}" target="_blank" rel="noopener">Baza umuhinzi kuri WhatsApp</a>
       </div>
     </article>
   {% empty %}

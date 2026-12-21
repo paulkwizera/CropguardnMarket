@@ -14,34 +14,88 @@
 </style>
 
 <h1>Ibyo nagurishije</h1>
-<p class="muted">Amafaranga yawe ni igiciro cyose ukuyemo komisiyo y'isoko.</p>
+<p class="muted">Abaguzi bakwishyura wowe. Buri kwezi wishyura isoko umusoro wa 5% by'ibyo wagurishije, utabariyemo kubizana.</p>
 
-{# paid_to_me and waiting are added up in views.py (my_sales) #}
+{# these numbers are worked out in taxes.py #}
 <div class="totals">
-  <div class="total">Amafaranga wahawe <strong>{{ paid_to_me }} RWF</strong></div>
-  <div class="total">Amafaranga utegereje <strong>{{ waiting }} RWF</strong></div>
+  <div class="total">Wagurishije muri uku kwezi <strong>{{ this_month.sales|default:0 }} RWF</strong></div>
+  <div class="total">Umusoro w'uku kwezi kugeza ubu <strong>{{ this_month.tax|default:0 }} RWF</strong></div>
+  <div class="total">Umusoro ugomba kwishyura <strong>{{ owed_now }} RWF</strong></div>
 </div>
 
+{% if owed_now %}
+  <p class="message {% if is_late %}error{% endif %}">
+    {% if is_late %}Watinze kwishyura umusoro, konti yawe ishobora guhagarikwa.{% endif %}
+    Kugira ngo wishyure, vugana n'ubuyobozi bw'isoko: <a href="tel:{{ admin_phone }}">{{ admin_phone }}</a>.
+  </p>
+{% endif %}
+
+{% if months %}
+  <h2>Umusoro wa buri kwezi</h2>
+  <div class="table-wrap">
+    <table>
+      <tr>
+        <th>Ukwezi</th>
+        <th>Wagurishije</th>
+        <th>Umusoro</th>
+        <th>Wishyuye</th>
+        <th>Usigaje</th>
+        <th>Bitarenze</th>
+      </tr>
+      {% for row in months %}
+        <tr>
+          <td>{{ row.month|date:"m/Y" }}</td>
+          <td>{{ row.sales }} RWF</td>
+          <td>{{ row.tax }} RWF</td>
+          <td>{{ row.paid }} RWF</td>
+          <td>{{ row.owed }} RWF</td>
+          <td>{{ row.due_date|date:"d/m/Y" }}</td>
+        </tr>
+      {% endfor %}
+    </table>
+  </div>
+{% endif %}
+
+<h2>Komande</h2>
 {% if orders %}
   <div class="table-wrap">
     <table>
       <tr>
         <th>Itariki</th>
+        <th>Umuguzi</th>
         <th>Igicuruzwa</th>
         <th>Ingano</th>
         <th>Igiciro cyose</th>
-        <th>Uhabwa</th>
+        <th>Kubizana</th>
         <th>Uko bihagaze</th>
       </tr>
       {% for order in orders %}
         <tr>
           <td>{{ order.created_at|date:"d/m/Y" }}</td>
+          <td>{{ order.buyer_name }}<br><a href="tel:{{ order.buyer_phone }}">{{ order.buyer_phone }}</a></td>
           <td>{{ order.product.name }}</td>
           <td>{{ order.quantity }} {{ order.product.get_unit_display }}</td>
-          {# total and seller_payout are worked out in models.py (Order) #}
           <td>{{ order.total }} RWF</td>
-          <td>{{ order.seller_payout }} RWF</td>
-          <td>{{ order.get_status_display }}</td>
+          <td>{% if order.wants_delivery %}{{ order.delivery_place }}<br>{{ order.delivery_cost }} RWF{% else %}Azabifata{% endif %}</td>
+          <td>
+            {{ order.buyer_status }}
+            {% if order.needs_check %}<br>Umuguzi yemeje ko yabibonye.{% endif %}
+            {% if order.status != "cancelled" and not order.seller_confirmed_at %}
+              {# One form, several buttons: "action" tells views.update_order which was pressed #}
+              <form method="post" action="{% url 'market:update_order' order.pk %}">
+                {% csrf_token %}
+                {% if order.wants_delivery %}
+                  <label for="cost-{{ order.pk }}">Igiciro cyo kubizana (RWF)</label>
+                  <input type="number" min="0" name="delivery_cost" id="cost-{{ order.pk }}" value="{{ order.delivery_cost }}" required>
+                  <button class="btn light" name="action" value="save">Bika igiciro</button>
+                {% endif %}
+                <button class="btn" name="action" value="sold">Byagurishijwe</button>
+                {% if order.status == "new" %}
+                  <button class="btn red" name="action" value="cancel" formnovalidate>Hagarika</button>
+                {% endif %}
+              </form>
+            {% endif %}
+          </td>
         </tr>
       {% endfor %}
     </table>

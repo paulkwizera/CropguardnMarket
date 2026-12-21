@@ -1,0 +1,50 @@
+{% extends "admin/base_site.html" %}
+
+{% block content %}
+<p>Unpaid from finished months: <strong>{{ owed }} RWF</strong> · Paid so far: <strong>{{ paid }} RWF</strong></p>
+
+<form method="post">
+  {% csrf_token %}
+  <table>
+    <thead>
+      <tr>
+        <th>Seller</th>
+        <th>Month</th>
+        <th>Sold (RWF)</th>
+        <th>Tax</th>
+        <th>Paid</th>
+        <th>Owes</th>
+        <th>Due</th>
+        <th>Check</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in rows %}
+        <tr>
+          {# Open the seller to call or suspend them #}
+          <td><a href="{% url 'admin:market_seller_change' row.seller.pk %}">{{ row.seller.name }}</a><br>{{ row.seller.phone }}</td>
+          <td>{{ row.month|date:"m/Y" }}</td>
+          <td>{{ row.sales }}</td>
+          <td>{{ row.tax }}</td>
+          <td>{{ row.paid }}</td>
+          <td><strong>{{ row.owed }}</strong></td>
+          <td>{{ row.due_date|date:"d/m/Y" }}{% if row.late %} <strong>LATE</strong>{% endif %}</td>
+          <td>{% if row.to_check %}⚠ {{ row.to_check }} not reported by the seller{% endif %}</td>
+          <td>
+            {% if not row.finished %}
+              Month not finished
+            {% elif row.owed %}
+              <button type="submit" class="button" name="paid" value="{{ row.seller.pk|stringformat:'s' }}/{{ row.month|date:'Y-m' }}">Mark paid</button>
+            {% else %}
+              ✓ Nothing owed
+            {% endif %}
+          </td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="9">No sales yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</form>
+{% endblock %}

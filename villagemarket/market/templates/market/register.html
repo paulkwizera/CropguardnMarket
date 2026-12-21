@@ -4,24 +4,27 @@
 
 {% block content %}
 <div class="box">
-  <h1>Iyandikishe nk'umuhinzi</h1>
-  <p class="muted">Fungura konti kugira ngo ushyire ku isoko ibihingwa byawe.</p>
+  <h1>Iyandikishe</h1>
+  <p class="muted">Konti igufasha kubona ibyo waguze. Niba ushaka no kugurisha, uzabisaba nyuma yo gufungura konti.</p>
 
   {# method="post" sends the form to the same address; views.register handles it #}
   <form method="post">
     {# csrf_token is a hidden security code. Every POST form in Django needs it. #}
     {% csrf_token %}
 
-    {# Loop over every field so we don't repeat the same HTML six times #}
+    {# Loop over every field so we don't repeat the same HTML for each one #}
     {% for field in form %}
       <label for="{{ field.id_for_label }}">{{ field.label }}</label>
       {{ field }}
       {{ field.errors }}
     {% endfor %}
 
+    {# "next" is the page to open afterwards, e.g. the request to sell #}
+    <input type="hidden" name="next" value="{{ next }}">
+
     <button class="btn" type="submit">Iyandikishe</button>
   </form>
 
-  <p class="muted">Usanzwe ufite konti? <a href="{% url 'market:login' %}">Injira</a></p>
+  <p class="muted">Usanzwe ufite konti? <a href="{% url 'market:login' %}{% if next %}?next={{ next|urlencode }}{% endif %}">Injira</a></p>
 </div>
 {% endblock %}

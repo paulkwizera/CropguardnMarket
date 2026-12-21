@@ -13,7 +13,7 @@
     header a { color: #fff; text-decoration: none; }
     .top { max-width: 1000px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; justify-content: space-between; }
     .logo { font-size: 1.3rem; font-weight: 700; }
-    nav { display: flex; gap: 1rem; align-items: center; }
+    nav { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; }
     nav button { background: none; border: 0; color: #fff; font: inherit; cursor: pointer; padding: 0; }
     main { max-width: 1000px; margin: 0 auto; padding: 1rem; }
     .message { background: #e3f1d8; border-left: 4px solid #2f6b1f; padding: .7rem 1rem; border-radius: 8px; margin-bottom: 1rem; }
@@ -21,7 +21,7 @@
     .box { background: #fff; border-radius: 14px; padding: 1.2rem; box-shadow: 0 2px 10px rgba(0,0,0,.07); max-width: 520px; margin: 0 auto; }
     label { display: block; font-weight: 600; margin-top: .9rem; }
     input, select, textarea { width: 100%; box-sizing: border-box; padding: .55rem; border: 1px solid #c9d2c0; border-radius: 8px; font: inherit; margin-top: .25rem; }
-    input[type=checkbox] { width: auto; }
+    input[type=checkbox], input[type=radio] { width: auto; }
     .help { color: #667060; font-size: .85rem; }
     .errorlist { color: #b3261e; margin: .25rem 0; padding-left: 1.2rem; }
     .btn { display: inline-block; background: #2f6b1f; color: #fff; border: 0; text-decoration: none; font: inherit; font-weight: 600; padding: .6rem 1rem; border-radius: 10px; cursor: pointer; margin-top: 1rem; }
@@ -38,14 +38,21 @@
         <a href="{% url 'market:products' %}">Isoko</a>
         {# user.is_authenticated is True when someone is logged in #}
         {% if user.is_authenticated %}
-          <a href="{% url 'market:my_products' %}">Ibicuruzwa byanjye</a>
-          <a href="{% url 'market:my_sales' %}">Ibyo nagurishije</a>
+          <a href="{% url 'market:my_orders' %}">Ibyo naguze</a>
+          {# user.seller is empty for someone who never asked to sell #}
+          {% if user.seller %}
+            <a href="{% url 'market:my_products' %}">Ibicuruzwa byanjye</a>
+            <a href="{% url 'market:my_sales' %}">Ibyo nagurishije</a>
+          {% else %}
+            <a href="{% url 'market:apply' %}">Saba kugurisha</a>
+          {% endif %}
           {# Logging out must be a POST form (Django's rule, for safety) #}
           <form method="post" action="{% url 'market:logout' %}">
             {% csrf_token %}
             <button type="submit">Sohoka</button>
           </form>
         {% else %}
+          <a href="{% url 'market:apply' %}">Saba kugurisha</a>
           <a href="{% url 'market:login' %}">Injira</a>
           <a href="{% url 'market:register' %}">Iyandikishe</a>
         {% endif %}

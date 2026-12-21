@@ -10,22 +10,34 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/6.1/ref/settings/
 """
 
+import os
 from pathlib import Path
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 
+# Render sets RENDER by itself, so this is True online and False on your laptop.
+ON_RENDER = "RENDER" in os.environ
+
+
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-1-ory46*+x@7gzmmoo=d9%6qec(tlfh6gtd4amq#eu&)365dvb'
+# Online, the real key comes from Render. This one is on GitHub, so it is only for your laptop.
+SECRET_KEY = os.environ["SECRET_KEY"] if ON_RENDER else 'django-insecure-1-ory46*+x@7gzmmoo=d9%6qec(tlfh6gtd4amq#eu&)365dvb'
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = not ON_RENDER
 
 ALLOWED_HOSTS = []
+if ON_RENDER:
+    ALLOWED_HOSTS = [os.environ["RENDER_EXTERNAL_HOSTNAME"]]  # e.g. cropguard-market.onrender.com
+    # Render receives https and passes it on to Django; this header tells Django it was https.
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
 
 
 # Application definition
@@ -43,6 +55,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    'whitenoise.middleware.WhiteNoiseMiddleware',  # serves CSS and JavaScript online
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -106,7 +119,7 @@ AUTH_PASSWORD_VALIDATORS = [
 
 LANGUAGE_CODE = 'en-us'
 
-TIME_ZONE = 'UTC'
+TIME_ZONE = 'Africa/Kigali'  # tax months start and end at midnight in Rwanda
 
 USE_I18N = True
 
@@ -117,6 +130,7 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/6.1/howto/static-files/
 
 STATIC_URL = 'static/'
+STATIC_ROOT = BASE_DIR / 'staticfiles'  # collectstatic puts them here (see build.sh)
 
 
 # Email
@@ -134,10 +148,10 @@ MEDIA_URL = 'media/'
 MEDIA_ROOT = BASE_DIR / 'media'
 
 # Your WhatsApp number in international format, no + or spaces (e.g. 250781234567).
-# Buyers' "Order on WhatsApp" buttons message this number.
-MARKET_WHATSAPP = '250700000000'
+# People who want to sell call or message this number (0734 890 309) to be approved.
+MARKET_WHATSAPP = '250734890309'
 
-# Login pages for sellers (see market/urls.py).
+# Login pages (see market/urls.py).
 LOGIN_URL = 'market:login'                 # where @login_required sends people
-LOGIN_REDIRECT_URL = 'market:my_products'  # where to go after logging in
+LOGIN_REDIRECT_URL = 'market:after_login'  # sellers to their products, buyers to the market
 LOGOUT_REDIRECT_URL = 'market:products'    # where to go after logging out

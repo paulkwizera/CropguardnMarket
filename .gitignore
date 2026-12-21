@@ -3,3 +3,4 @@ villagemarket/media/
 
 venv/
 __pycache__/
+villagemarket/staticfiles/

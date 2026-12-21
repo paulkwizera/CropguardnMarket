@@ -4,7 +4,7 @@ A village market that connects farmers directly to buyers, so what is grown in t
 
 ## What you will find inside
 
-- **The web app** (`villagemarket/`): a Django site where farmers list what they have for sale (tomatoes, beans, bananas and more), buyers place orders, and each farmer is paid for every sale.
+- **The web app** (`villagemarket/`): a Django site where farmers list what they have for sale (tomatoes, beans, bananas and more), buyers place orders, and pay the farmer directly.
 The research behind this project lives in a separate repo: [cropguard-project](https://github.com/paulkwizera/cropguard-project). There you will find:
 
 - **[The presentation](https://github.com/paulkwizera/cropguard-project/blob/main/CropGuard_Presentation-1.pptx)**: it explains the problem and the idea behind CropGuard.
@@ -39,3 +39,26 @@ python manage.py runserver
 ```
 
 Then open http://127.0.0.1:8000/. Go to http://127.0.0.1:8000/admin/ to add sellers, products and categories.
+
+## Approving sellers
+
+Anyone can create an account and buy, but only approved sellers can sell.
+
+1. A person sends a request at `/market/saba-kugurisha/`, then calls or messages the admin.
+2. In `/admin/`, open **Sellers** and filter by **Pending**. Check the details and photo, then approve or reject.
+3. The seller accepts the market rules, gives a WhatsApp number, and can start adding products.
+4. To suspend a seller, open them, set the status to **Suspended** and write the reason. Their products leave the market until you approve them again.
+
+## Monthly market tax
+
+Buyers pay farmers directly. Each month, farmers pay the market 5% of the crops they sold. Delivery is not taxed.
+
+- An order counts as sold when the farmer or the buyer confirms it.
+- In `/admin/`, open **Sellers**, then **Market tax**, to see what each farmer owes and record payments.
+- The tax is due by the 5th of the next month. The rate is `TAX_PERCENT` in `market/models.py`.
+
+## Hosting on Render
+
+`render.yaml` and `build.sh` tell Render how to run the site. In Render, choose **New > Blueprint** and pick this repo.
+
+This is an MVP: the site starts from the `db.sqlite3` in this repo. Render's free plan erases new accounts, products, orders and photos whenever the site sleeps, restarts or is deployed again. Before real farmers use it, move to a Postgres database and a photo storage service.

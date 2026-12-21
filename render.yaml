@@ -1,0 +1,14 @@
+# Tells Render how to run the site. Render reads this file when you create a "Blueprint".
+services:
+  - type: web
+    name: cropguard-market
+    runtime: python
+    plan: free
+    region: frankfurt # the closest Render region to Rwanda
+    buildCommand: bash build.sh
+    startCommand: cd villagemarket && gunicorn villagemarket.wsgi:application
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.14.2
+      - key: SECRET_KEY
+        generateValue: true # Render makes a secret one, so it is never on GitHub
