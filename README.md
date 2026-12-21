@@ -1,5 +1,7 @@
 # CropGuard n Market
 
+**Live site:** https://cropguardnmarket.onrender.com (the first visit can take about a minute while it wakes up)
+
 A village market that connects farmers directly to buyers, so what is grown in the village reaches the people who need it at a fair price.
 
 ## What you will find inside
